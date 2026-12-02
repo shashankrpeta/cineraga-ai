@@ -1,0 +1,67 @@
+{"id": "q001", "category": "partial_memory", "query": "that movie where sathyaraj plays a cricket coach", "relevant": {"jersey-2019": 2}}
+{"id": "q002", "category": "partial_memory", "query": "failed cricketer makes a comeback at 36 for his son", "relevant": {"jersey-2019": 2}}
+{"id": "q003", "category": "partial_memory", "query": "the one where the hero's wife sarah supports his cricket dream", "relevant": {"jersey-2019": 2}}
+{"id": "q004", "category": "partial_memory", "query": "nani movie where he plays a single father raising his daughter", "relevant": {"hi-nanna-2023": 2}}
+{"id": "q005", "category": "partial_memory", "query": "mrunal thakur and nani father daughter story", "relevant": {"hi-nanna-2023": 2}}
+{"id": "q006", "category": "partial_memory", "query": "tearjerker about a dad hiding the truth about the mother from his little girl", "relevant": {"hi-nanna-2023": 2}}
+{"id": "q007", "category": "partial_memory", "query": "movie where a family man uses his film knowledge to hide a crime", "relevant": {"drushyam-2014": 2}}
+{"id": "q008", "category": "partial_memory", "query": "venkatesh covers up an accidental killing to protect his family", "relevant": {"drushyam-2014": 2}}
+{"id": "q009", "category": "partial_memory", "query": "adivi sesh plays a RAW agent", "relevant": {"goodachari-2018": 2}}
+{"id": "q010", "category": "partial_memory", "query": "spy uncovers a conspiracy while proving his father's innocence", "relevant": {"goodachari-2018": 2}}
+{"id": "q011", "category": "partial_memory", "query": "man searching for his mysteriously missing ex-girlfriend", "relevant": {"kshanam-2016": 2}}
+{"id": "q012", "category": "partial_memory", "query": "cop with PTSD investigating missing women cases", "relevant": {"hit-2020": 2}}
+{"id": "q013", "category": "partial_memory", "query": "vishwak sen police officer hunting a serial killer", "relevant": {"hit-2020": 2}}
+{"id": "q014", "category": "partial_memory", "query": "telugu remake of the spanish film the invisible guest", "relevant": {"evaru-2019": 2}}
+{"id": "q015", "category": "partial_memory", "query": "regina cassandra murder suspect whose story keeps changing", "relevant": {"evaru-2019": 2}}
+{"id": "q016", "category": "partial_memory", "query": "naveen polishetty amateur detective solving a mysterious case", "relevant": {"agent-sai-2019": 2}}
+{"id": "q017", "category": "partial_memory", "query": "three bumbling friends accidentally become wanted criminals", "relevant": {"jathi-ratnalu-2021": 2}}
+{"id": "q018", "category": "partial_memory", "query": "small time DJ gets caught in a murder mystery", "relevant": {"dj-tillu-2022": 2}}
+{"id": "q019", "category": "partial_memory", "query": "siddu jonnalagadda as tillu", "relevant": {"dj-tillu-2022": 2}}
+{"id": "q020", "category": "partial_memory", "query": "prakash raj plays an overprotective father who controls his son's life", "relevant": {"bommarillu-2006": 2}}
+{"id": "q021", "category": "partial_memory", "query": "genelia as hasini the free spirited girl", "relevant": {"bommarillu-2006": 2}}
+{"id": "q022", "category": "partial_memory", "query": "lorry driver rises to the top of a red sandalwood smuggling syndicate", "relevant": {"pushpa-2021": 2}}
+{"id": "q023", "category": "partial_memory", "query": "allu arjun smuggler movie", "relevant": {"pushpa-2021": 2}}
+{"id": "q024", "category": "partial_memory", "query": "medical student spirals into self destruction after his lover marries someone else", "relevant": {"arjun-reddy-2017": 2}}
+{"id": "q025", "category": "partial_memory", "query": "vijay deverakonda angry doctor with addiction", "relevant": {"arjun-reddy-2017": 2}}
+{"id": "q026", "category": "partial_memory", "query": "young man discovers his royal ancestry and battles to reclaim his kingdom", "relevant": {"baahubali-2015": 2}}
+{"id": "q027", "category": "partial_memory", "query": "successful businessman returns to his roots and transforms his village", "relevant": {"maharshi-2019": 2}}
+{"id": "q028", "category": "partial_memory", "query": "city boy falls for a village girl in telangana", "relevant": {"fidaa-2017": 2}}
+{"id": "q029", "category": "partial_memory", "query": "carefree guy falls for a serious girl while their fathers are rivals", "relevant": {"nenu-local-2017": 2}}
+{"id": "q030", "category": "partial_memory", "query": "hard of hearing man fights the corrupt village president with his brother", "relevant": {"rangasthalam-2018": 2}}
+{"id": "q031", "category": "partial_memory", "query": "ram charan as chitti babu", "relevant": {"rangasthalam-2018": 2}}
+{"id": "q032", "category": "partial_memory", "query": "hero was switched at birth with a rich family's son", "relevant": {"ala-vaikuntapuramloo-2020": 2}}
+{"id": "q033", "category": "genre_mood", "query": "gripping telugu crime thriller with twists", "relevant": {"evaru-2019": 2, "hit-2020": 2, "kshanam-2016": 2, "goodachari-2018": 1, "drushyam-2014": 1, "dj-tillu-2022": 1}}
+{"id": "q034", "category": "genre_mood", "query": "suspenseful mystery movie", "relevant": {"kshanam-2016": 2, "evaru-2019": 2, "hit-2020": 1, "agent-sai-2019": 1, "dj-tillu-2022": 1, "drushyam-2014": 1}}
+{"id": "q035", "category": "genre_mood", "query": "hilarious comedy to watch with friends", "relevant": {"jathi-ratnalu-2021": 2, "mad-2023": 2, "dj-tillu-2022": 1, "agent-sai-2019": 1, "nenu-local-2017": 1}}
+{"id": "q036", "category": "genre_mood", "query": "feel good romantic movie", "relevant": {"fidaa-2017": 2, "bommarillu-2006": 2, "nenu-local-2017": 1, "hi-nanna-2023": 1}}
+{"id": "q037", "category": "genre_mood", "query": "mass action entertainer", "relevant": {"pushpa-2021": 2, "rangasthalam-2018": 2, "ala-vaikuntapuramloo-2020": 2, "baahubali-2015": 1}}
+{"id": "q038", "category": "genre_mood", "query": "emotional family drama to watch with parents", "relevant": {"bommarillu-2006": 2, "hi-nanna-2023": 2, "jersey-2019": 1, "drushyam-2014": 1, "maharshi-2019": 1, "ala-vaikuntapuramloo-2020": 1}}
+{"id": "q039", "category": "genre_mood", "query": "inspiring sports drama", "relevant": {"jersey-2019": 2}}
+{"id": "q040", "category": "genre_mood", "query": "epic fantasy war movie", "relevant": {"baahubali-2015": 2}}
+{"id": "q041", "category": "genre_mood", "query": "intense dark love story", "relevant": {"arjun-reddy-2017": 2, "kshanam-2016": 1}}
+{"id": "q042", "category": "genre_mood", "query": "light hearted rural romance", "relevant": {"fidaa-2017": 2, "nenu-local-2017": 1}}
+{"id": "q043", "category": "genre_mood", "query": "feel good social message movie about villages", "relevant": {"maharshi-2019": 2, "rangasthalam-2018": 1, "fidaa-2017": 1}}
+{"id": "q044", "category": "genre_mood", "query": "comedy mixed with a murder mystery", "relevant": {"dj-tillu-2022": 2, "agent-sai-2019": 2, "jathi-ratnalu-2021": 1}}
+{"id": "q045", "category": "genre_mood", "query": "spy espionage action thriller", "relevant": {"goodachari-2018": 2}}
+{"id": "q046", "category": "genre_mood", "query": "serial killer investigation movie", "relevant": {"hit-2020": 2, "evaru-2019": 1}}
+{"id": "q047", "category": "genre_mood", "query": "father son relationship movie", "relevant": {"jersey-2019": 2, "bommarillu-2006": 2, "ala-vaikuntapuramloo-2020": 1}}
+{"id": "q048", "category": "genre_mood", "query": "coming of age college comedy", "relevant": {"mad-2023": 2, "jathi-ratnalu-2021": 1}}
+{"id": "q049", "category": "similar", "query": "movies like Evaru", "relevant": {"kshanam-2016": 2, "hit-2020": 2, "drushyam-2014": 1, "goodachari-2018": 1}}
+{"id": "q050", "category": "similar", "query": "something similar to Jathi Ratnalu", "relevant": {"mad-2023": 2, "dj-tillu-2022": 1, "agent-sai-2019": 1}}
+{"id": "q051", "category": "similar", "query": "films like Fidaa", "relevant": {"nenu-local-2017": 1, "bommarillu-2006": 1, "hi-nanna-2023": 1}}
+{"id": "q052", "category": "similar", "query": "similar to Pushpa", "relevant": {"rangasthalam-2018": 2, "ala-vaikuntapuramloo-2020": 1, "baahubali-2015": 1}}
+{"id": "q053", "category": "actor", "query": "all movies of adivi sesh", "relevant": {"goodachari-2018": 2, "kshanam-2016": 2, "evaru-2019": 2}}
+{"id": "q054", "category": "actor", "query": "nani movies", "relevant": {"jersey-2019": 2, "hi-nanna-2023": 2}}
+{"id": "q055", "category": "actor", "query": "naveen polishetty films", "relevant": {"agent-sai-2019": 2, "jathi-ratnalu-2021": 2}}
+{"id": "q056", "category": "constraints", "query": "suggest a telugu thriller, don't want horror", "relevant": {"evaru-2019": 2, "kshanam-2016": 2, "hit-2020": 2, "goodachari-2018": 1, "drushyam-2014": 1}}
+{"id": "q057", "category": "constraints", "query": "recommend a comedy but avoid romance", "relevant": {"jathi-ratnalu-2021": 2, "mad-2023": 2, "agent-sai-2019": 1, "dj-tillu-2022": 1}}
+{"id": "q058", "category": "constraints", "query": "highly rated drama from 2019", "relevant": {"jersey-2019": 2, "maharshi-2019": 1}}
+{"id": "q059", "category": "constraints", "query": "realistic family drama", "relevant": {"bommarillu-2006": 2, "drushyam-2014": 1, "hi-nanna-2023": 1, "maharshi-2019": 1}}
+{"id": "q060", "category": "constraints", "query": "best telugu movies of 2023", "relevant": {"mad-2023": 2, "hi-nanna-2023": 2}}
+{"id": "q061", "category": "telugu", "query": "క్రికెట్ కోచ్ సినిమా", "relevant": {"jersey-2019": 2}}
+{"id": "q062", "category": "telugu", "query": "తండ్రి కూతురు ఎమోషనల్ సినిమా", "relevant": {"hi-nanna-2023": 2, "bommarillu-2006": 1}}
+{"id": "q063", "category": "telugu", "query": "ఫ్రెండ్స్ కామెడీ సినిమా", "relevant": {"jathi-ratnalu-2021": 2, "mad-2023": 2}}
+{"id": "q064", "category": "telugu", "query": "స్పై థ్రిల్లర్ సినిమా", "relevant": {"goodachari-2018": 2}}
+{"id": "q065", "category": "telugu", "query": "ఎర్రచందనం స్మగ్లింగ్ సినిమా", "relevant": {"pushpa-2021": 2}}
+{"id": "q066", "category": "telugu", "query": "nanna kuthuru emotional cinema", "relevant": {"hi-nanna-2023": 2}}
+{"id": "q067", "category": "telugu", "query": "cricket coach unna cinema peru enti", "relevant": {"jersey-2019": 2}}

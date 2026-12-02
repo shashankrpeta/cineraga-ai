@@ -3,7 +3,7 @@
 import sys, os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from app.db.database import init_db, engine
+from app.db.database import init_db
 from app.db.models import Base
 from app.utils.logging import get_logger
 

@@ -6,7 +6,7 @@ Improvements:
 - Added viewing_context to state
 - Better node organization
 """
-from typing import Annotated, Any, Dict, List, Literal, Optional, TypedDict
+from typing import Annotated, Dict, List, Literal, Optional, TypedDict
 import operator
 
 from langgraph.graph import StateGraph, END
@@ -46,8 +46,26 @@ class MovieAgentState(TypedDict):
     followup_question: Optional[str]
     errors: Annotated[List[str], operator.add]
 
+    # Guardrails: one event per check that fired (input block, PII, ungrounded output)
+    guardrail_events: Annotated[List[Dict], operator.add]
+
 
 # ── Node functions ─────────────────────────────────────────────────────────────
+
+def input_guardrail_node(state: MovieAgentState) -> Dict:
+    """Block prompt attacks and denied topics before any retrieval or LLM call."""
+    from app.services.guardrails import get_guardrail
+    result = get_guardrail().check_input(state["query"])
+    if result.blocked:
+        logger.info(f"[Guardrail] Input blocked: {result.policy}")
+        return {
+            "intent": "blocked",
+            "final_response": result.text,
+            "ranked_movies": [],
+            "guardrail_events": [result.event("input")],
+        }
+    return {}
+
 
 def intent_node(state: MovieAgentState) -> Dict:
     from app.agents.intent_node import run_intent_node
@@ -101,6 +119,10 @@ def memory_update_node(state: MovieAgentState) -> Dict:
 
 # ── Routing ────────────────────────────────────────────────────────────────────
 
+def route_after_input_guardrail(state: MovieAgentState) -> Literal["blocked", "continue"]:
+    return "blocked" if state.get("intent") == "blocked" else "continue"
+
+
 def route_query(state: MovieAgentState) -> Literal[
     "semantic_search",
     "cast_context_search",
@@ -145,6 +167,7 @@ def build_agent_graph() -> StateGraph:
     g = StateGraph(MovieAgentState)
 
     # Register all nodes
+    g.add_node("input_guardrail_node", input_guardrail_node)
     g.add_node("intent_node", intent_node)
     g.add_node("query_expansion_node", query_expansion_node)
     g.add_node("memory_retrieval_node", memory_retrieval_node)
@@ -156,8 +179,13 @@ def build_agent_graph() -> StateGraph:
     g.add_node("response_node", response_node)
     g.add_node("memory_update_node", memory_update_node)
 
-    # Entry point
-    g.set_entry_point("intent_node")
+    # Entry point: input guardrail → (blocked → END) | intent
+    g.set_entry_point("input_guardrail_node")
+    g.add_conditional_edges(
+        "input_guardrail_node",
+        route_after_input_guardrail,
+        {"blocked": END, "continue": "intent_node"},
+    )
 
     # intent → query expansion → memory load
     g.add_edge("intent_node", "query_expansion_node")
@@ -232,6 +260,7 @@ async def run_agent(
         "needs_followup": False,
         "followup_question": None,
         "errors": [],
+        "guardrail_events": [],
     }
     agent = get_agent()
     final_state = await agent.ainvoke(initial_state)

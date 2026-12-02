@@ -1,0 +1,93 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Lint + unit tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+      - name: Install dependencies (CPU-only torch keeps the install small)
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -r backend/requirements-dev.txt
+      - name: Lint
+        working-directory: backend
+        run: python -m pyflakes app scripts tests ../eval
+      - name: Unit + integration tests
+        working-directory: backend
+        env:
+          PGVECTOR_TEST_URL: postgresql://postgres:postgres@localhost:5432/postgres
+        run: python -m pytest tests -v
+
+  eval:
+    name: Retrieval + guardrail evaluation
+    needs: test
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+      - name: Cache Hugging Face models
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-${{ hashFiles('backend/app/config.py') }}
+      - name: Install dependencies
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -r backend/requirements-dev.txt
+      - name: Run eval with quality gates
+        env:
+          PGVECTOR_URL: postgresql://postgres:postgres@localhost:5432/postgres
+        # Gates sit a little below the current baseline: a PR that makes search
+        # worse fails CI instead of shipping silently.
+        run: >
+          python eval/run_eval.py
+          --configs vector,hybrid,hybrid_rerank,pgvector_hybrid
+          --out eval/results/ci.json
+          --min retrieval:hybrid:hit@1=0.74
+          --min e2e:hybrid:hit@1=0.70
+          --min retrieval:pgvector_hybrid:hit@1=0.74
+      - name: Publish results to the job summary
+        if: always()
+        run: cat eval/results/ci.md >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-results
+          path: eval/results/ci.*

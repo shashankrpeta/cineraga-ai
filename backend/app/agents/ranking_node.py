@@ -8,7 +8,7 @@ Improvements:
 from __future__ import annotations
 from typing import Dict, List
 
-from app.services.ranking_service import rank_candidates, _passes_hard_filters
+from app.services.ranking_service import rank_candidates
 from app.utils.logging import get_logger
 
 logger = get_logger(__name__)

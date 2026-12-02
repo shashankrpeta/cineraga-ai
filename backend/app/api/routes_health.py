@@ -21,9 +21,9 @@ def health(db: Session = Depends(get_db)):
         movie_count = 0
         db_status = "error"
 
+    vec_count = 0
     try:
-        vec = get_vector_service()
-        vec_count = vec.count()
+        vec_count = get_vector_service().count() if settings.retriever == "local" else 0
         vec_status = "ok"
     except Exception:
         vec_status = "error"
@@ -34,4 +34,12 @@ def health(db: Session = Depends(get_db)):
         vector_db=vec_status,
         movie_count=movie_count,
         llm_enabled=settings.is_llm_enabled,
+        vector_count=vec_count,
+        llm_provider=settings.llm_provider,
+        embedding_provider=settings.embedding_provider,
+        vector_db_provider=settings.vector_db_provider,
+        retriever=settings.retriever,
+        search_mode=settings.search_mode,
+        reranker=settings.reranker,
+        guardrail_provider=settings.guardrail_provider,
     )

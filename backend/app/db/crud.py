@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import or_, and_, func, String
 
 from app.db.models import (
-    Movie, Person, MovieCast, MovieSearchDocument,
+    Movie, MovieCast, MovieSearchDocument,
     UserPreference, UserFeedback, ConversationHistory,
 )
 from app.utils.text_cleaning import normalize
@@ -242,7 +242,6 @@ def search_movies_by_genre_and_language(
     limit: int = 50,
 ) -> List[Movie]:
     """SQLite-side genre+language filter — guarantees good movies reach the ranker."""
-    from sqlalchemy import or_, cast as sa_cast
     q = db.query(Movie)
     if language:
         q = q.filter(Movie.language == language)

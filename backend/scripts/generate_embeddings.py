@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""scripts/generate_embeddings.py — Generate embeddings and index to ChromaDB."""
+"""scripts/generate_embeddings.py — Embed search documents and index them in the vector store.
+
+Uses EMBEDDING_PROVIDER (local | bedrock_titan | bedrock_cohere) and VECTOR_DB_PROVIDER
+(chroma | pgvector). Each embedding model gets its own collection/table.
+"""
 import sys, os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
@@ -45,16 +49,16 @@ def main():
             })
 
         logger.info("Embedding texts (this may take a minute)...")
-        embeddings = emb.embed(texts)
+        embeddings = emb.embed_documents(texts)
 
-        logger.info("Indexing to ChromaDB...")
+        logger.info(f"Indexing to {vec.provider} ({emb.provider}: {emb.model_name})...")
         vec.upsert(ids=ids, documents=texts, embeddings=embeddings, metadatas=metadatas)
 
         # Mark all as embedded
         for doc in docs:
             crud.mark_document_embedded(db, doc.id)
 
-        logger.info(f"Done. ChromaDB now has {vec.count()} documents.")
+        logger.info(f"Done. Vector store now has {vec.count()} documents.")
     finally:
         db.close()
 

@@ -7,7 +7,7 @@ Improvements:
 - Viewing context included
 """
 from __future__ import annotations
-from typing import Dict, List
+from typing import Dict
 
 from app.utils.logging import get_logger
 

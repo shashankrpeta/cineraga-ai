@@ -26,6 +26,8 @@ Rules:
 - For partial memory queries, say "Most likely: [Movie]" and explain the match
 - For actor filmography, list movies chronologically with brief descriptions
 - Keep response under 250 words total
+- Only recommend movies listed under "Matched movies"; never mention any other movie
+- Write every movie title in bold, e.g. **Jersey** (titles are checked against the retrieved list)
 - Never invent movie details not in the provided data
 - Be conversational and enthusiastic about Indian cinema"""
 
@@ -130,7 +132,7 @@ def _build_template_response(
 
     # General recommendation
     titles_with_year = [f"{m['title']} ({m.get('year', '?')})" for m in ranked]
-    response = f"Here are my top picks for your query:\n\n"
+    response = "Here are my top picks for your query:\n\n"
     response += f"**{top['title']}** ({top.get('year', '?')}) — best match"
     if top.get("overview"):
         response += f": {top['overview'][:120]}..."
@@ -163,7 +165,21 @@ def run_response(state: Dict) -> Dict:
         )
         answer = llm.generate(prompt, system=SYSTEM_PROMPT, max_tokens=400)
 
-    # Fall back to template if LLM unavailable or empty
+    # Output guardrail: the LLM may only recommend movies that retrieval returned
+    guardrail_events = []
+    if answer:
+        from app.services.guardrails import get_guardrail
+        check = get_guardrail().check_output(
+            answer, query=query, grounding_source=rag_context or "",
+            retrieved_titles=[m.get("title", "") for m in ranked],
+            catalog_titles=_catalog_titles(),
+        )
+        if check.action != "NONE":
+            logger.warning(f"[Guardrail] LLM answer rejected ({check.policy}): {check.details}")
+            guardrail_events.append(check.event("output"))
+            answer = ""  # fall back to the deterministic, grounded template
+
+    # Fall back to template if LLM unavailable, empty or ungrounded
     if not answer:
         answer = _build_template_response(query, ranked, intent, entities, fallback_message)
     elif fallback_message:
@@ -190,4 +206,25 @@ def run_response(state: Dict) -> Dict:
 
             movie["reason"] = ". ".join(parts)
 
-    return {"final_response": answer, "ranked_movies": ranked}
+    return {"final_response": answer, "ranked_movies": ranked, "guardrail_events": guardrail_events}
+
+
+_TITLE_CACHE: Dict[str, object] = {}
+
+
+def _catalog_titles() -> List[str]:
+    """All movie titles, cached briefly — lets the grounding check spot catalog movies
+    the LLM mentions without them having been retrieved."""
+    import time
+    now = time.monotonic()
+    if _TITLE_CACHE.get("at") and now - _TITLE_CACHE["at"] < 300:
+        return _TITLE_CACHE["titles"]
+    from app.db.database import SessionLocal
+    from app.db.models import Movie
+    db = SessionLocal()
+    try:
+        titles = [r.title for r in db.query(Movie.title).all()]
+    finally:
+        db.close()
+    _TITLE_CACHE.update(at=now, titles=titles)
+    return titles
