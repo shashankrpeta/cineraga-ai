@@ -4,8 +4,9 @@ uvicorn[standard]==0.32.1
 pydantic==2.10.3
 pydantic-settings==2.7.0
 
-# Database
+# Database (psycopg2 for PostgreSQL + pgvector)
 sqlalchemy==2.0.36
+psycopg2-binary==2.9.13
 
 # Agent
 langgraph==0.2.60
@@ -16,6 +17,9 @@ chromadb==0.5.23
 
 # Embeddings
 sentence-transformers==3.3.1
+
+# AWS: Bedrock (Converse, embeddings, Knowledge Bases, Guardrails, Rerank) and S3
+boto3==1.44.17
 
 # LLM (optional)
 anthropic==0.40.0

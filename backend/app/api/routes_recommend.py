@@ -10,6 +10,7 @@ from app.schemas.recommend import (
     MemorySearchRequest, MemorySearchResponse,
 )
 from app.agents.graph import run_agent
+from app.services.guardrails import redact
 from app.utils.logging import get_logger
 
 logger = get_logger(__name__)
@@ -38,8 +39,8 @@ async def recommend(req: RecommendRequest, db: Session = Depends(get_db)):
     t0 = time.monotonic()
     logger.info(f"Recommend: session={req.session_id} query='{req.query[:80]}'")
 
-    # Persist user message
-    crud.append_conversation(db, req.session_id, "user", req.query, user_id=req.user_id)
+    # Persist user message — PII (emails, phones, IDs) is masked before storage
+    crud.append_conversation(db, req.session_id, "user", redact(req.query), user_id=req.user_id)
 
     final_state = await run_agent(
         query=req.query,
@@ -64,11 +65,12 @@ async def recommend(req: RecommendRequest, db: Session = Depends(get_db)):
         followup_question=final_state.get("followup_question"),
         session_id=req.session_id,
         elapsed_ms=elapsed,
+        guardrail_events=final_state.get("guardrail_events") or [],
     )
 
 
 @router.post("/memory-search", response_model=MemorySearchResponse)
-async def memory_search(req: MemorySearchRequest, db: Session = Depends(get_db)):
+def memory_search(req: MemorySearchRequest, db: Session = Depends(get_db)):
     """Focused cast/context search — optimized for partial memory queries."""
     from app.agents.retrieval_node import run_cast_context_search, run_semantic_search
     from app.agents.ranking_node import run_ranking
@@ -82,6 +84,10 @@ async def memory_search(req: MemorySearchRequest, db: Session = Depends(get_db))
         "top_k": 5,
         "errors": [],
     }
+    from app.services.guardrails import get_guardrail
+    check = get_guardrail().check_input(req.query)
+    if check.blocked:
+        return MemorySearchResponse(query=req.query, results=[], answer=check.text)
     state.update(run_intent_node(state))
     state.update(run_cast_context_search(state))
     state.update(run_semantic_search(state))

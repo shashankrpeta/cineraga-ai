@@ -9,7 +9,7 @@ Improvements:
 - Semantic search fetches more candidates for better filter coverage
 """
 from __future__ import annotations
-from typing import Dict, List, Optional
+from typing import Dict, List
 
 from app.utils.logging import get_logger
 
@@ -50,9 +50,12 @@ def _movie_to_dict(movie, cast_score: float = 0.0, semantic_score: float = 0.0,
 # ── Semantic search ────────────────────────────────────────────────────────────
 
 def run_semantic_search(state: Dict) -> Dict:
-    """Vector search using ChromaDB. Uses expanded query if available."""
+    """Retrieve candidates via app.services.retrieval (vector / hybrid / Knowledge Base,
+    optionally reranked), then add a SQL genre fallback so hard genre filters always
+    have candidates to work with."""
     from app.services.embedding_service import get_embedding_service
-    from app.services.vector_service import get_vector_service
+    from app.services.retrieval import retrieve
+    from app.config import get_settings
     from app.db.database import SessionLocal
     from app.db import crud
 
@@ -63,9 +66,6 @@ def run_semantic_search(state: Dict) -> Dict:
     entities = state.get("extracted_entities") or {}
 
     try:
-        emb = get_embedding_service()
-        vec = get_vector_service()
-
         # Enrich query with mood and viewing context for better embedding
         enriched = query
         moods = entities.get("moods", [])
@@ -75,94 +75,72 @@ def run_semantic_search(state: Dict) -> Dict:
         if viewing:
             enriched += f" {viewing} viewing"
 
-        query_vec = emb.embed_one(enriched)
-
-        # Build ChromaDB where filter (language only — genres filtered post-retrieval)
-        chroma_where = None
-        if filters.get("language"):
-            langs = filters["language"]
-            if len(langs) == 1:
-                chroma_where = {"language": langs[0]}
-            elif len(langs) > 1:
-                chroma_where = {"$or": [{"language": l} for l in langs]}
-
-        results = vec.search(query_vec, n_results=top_k_fetch, where=chroma_where)
+        results = retrieve(enriched, n_results=top_k_fetch, languages=filters.get("language") or None)
 
         if not results:
-            logger.warning("[SemanticSearch] ChromaDB returned 0 results.")
-            return {"semantic_candidates": []}
+            logger.warning("[SemanticSearch] Retriever returned 0 results.")
 
         db = SessionLocal()
         try:
-            movie_ids = [r["id"] for r in results]
-            movies = crud.get_movies_by_ids(db, movie_ids)
+            movies = crud.get_movies_by_ids(db, [r["movie_id"] for r in results])
             movie_map = {m.id: m for m in movies}
-
             candidates = []
             for r in results:
-                movie = movie_map.get(r["id"])
+                movie = movie_map.get(r["movie_id"])
                 if movie:
-                    c = _movie_to_dict(movie, semantic_score=r.get("similarity", 0))
-                    candidates.append(c)
+                    candidates.append(_movie_to_dict(movie, semantic_score=r["score"]))
         finally:
             db.close()
 
-        # ── SQLite genre+language fallback ────────────────────────────────────
-        # Guarantees genre-matching movies reach the ranker even if ChromaDB
-        # approximate search misses them. Computes real similarity from ChromaDB.
+        # ── SQL genre+language fallback ───────────────────────────────────────
+        # Guarantees genre-matching movies reach the ranker even if approximate
+        # vector search misses them. Uses their real similarity where available.
         if filters.get("genre"):
             db2 = SessionLocal()
             try:
                 genre_movies = crud.search_movies_by_genre_and_language(
                     db2,
                     genres=filters["genre"],
-                    language=filters.get("language", [None])[0] if filters.get("language") else None,
+                    language=filters["language"][0] if filters.get("language") else None,
                     year_min=filters.get("year_min"),
                     year_max=filters.get("year_max"),
                     rating_min=filters.get("rating_min"),
                     limit=40,
                 )
-                existing_ids = {c["movie_id"] for c in candidates}
-                new_ids = [m.id for m in genre_movies if m.id not in existing_ids]
-
-                # Fetch actual similarity scores from ChromaDB for the new movies
-                sim_map = {}
-                if new_ids and query_vec:
-                    try:
-                        chroma_get = vec.collection.get(ids=new_ids, include=["embeddings"])
-                        import numpy as np
-                        q = np.array(query_vec)
-                        for mid, emb_vec in zip(chroma_get["ids"], chroma_get.get("embeddings") or []):
-                            if emb_vec:
-                                v = np.array(emb_vec)
-                                sim_map[mid] = float(np.dot(q, v))
-                    except Exception:
-                        pass
-
-                added = 0
-                for m in genre_movies:
-                    if m.id not in existing_ids:
-                        sim = sim_map.get(m.id, 0.45)
-                        # Quality boost: high-rated movies that ChromaDB missed
-                        # deserve a floor that reflects their known quality
-                        rating = m.tmdb_rating or 0
-                        if rating >= 8.0:
-                            sim = max(sim, 0.56)
-                        elif rating >= 7.5:
-                            sim = max(sim, 0.50)
-                        elif rating >= 7.0:
-                            sim = max(sim, 0.46)
-                        candidates.append(_movie_to_dict(m, semantic_score=sim))
-                        added += 1
-                logger.info(f"[SemanticSearch] +{added} SQLite genre fallback. Total={len(candidates)}")
             finally:
                 db2.close()
+            existing_ids = {c["movie_id"] for c in candidates}
+            new_movies = [m for m in genre_movies if m.id not in existing_ids]
+
+            sim_map: Dict[str, float] = {}
+            if new_movies and get_settings().retriever == "local":
+                try:
+                    import numpy as np
+                    from app.services.vector_service import get_vector_service
+                    q = np.asarray(get_embedding_service().embed_query(enriched))
+                    for mid, emb in get_vector_service().get_embeddings([m.id for m in new_movies]).items():
+                        sim_map[mid] = float(np.dot(q, np.asarray(emb)))
+                except Exception as e:
+                    logger.debug(f"[SemanticSearch] fallback similarity unavailable: {e}")
+
+            for m in new_movies:
+                sim = sim_map.get(m.id, 0.45)
+                # Quality floor: high-rated genre matches that retrieval missed
+                rating = m.tmdb_rating or 0
+                if rating >= 8.0:
+                    sim = max(sim, 0.56)
+                elif rating >= 7.5:
+                    sim = max(sim, 0.50)
+                elif rating >= 7.0:
+                    sim = max(sim, 0.46)
+                candidates.append(_movie_to_dict(m, semantic_score=sim))
+            logger.info(f"[SemanticSearch] +{len(new_movies)} SQL genre fallback. Total={len(candidates)}")
 
         logger.info(f"[SemanticSearch] {len(candidates)} candidates.")
         return {"semantic_candidates": candidates}
 
     except Exception as e:
-        logger.error(f"[SemanticSearch] Error: {e}")
+        logger.exception(f"[SemanticSearch] Error: {e}")
         return {"semantic_candidates": [], "errors": [str(e)]}
 
 
@@ -423,6 +401,7 @@ def run_memory_update(state: Dict) -> Dict:
     entities = state.get("extracted_entities") or {}
     query = state.get("query", "")
     user_id = state.get("user_id") or state.get("session_id", "anonymous")
+    session_id = state.get("session_id")
 
     exclude_genres = entities.get("exclude_genres") or []
     actors = entities.get("actors") or []
@@ -448,15 +427,15 @@ def run_memory_update(state: Dict) -> Dict:
     db = SessionLocal()
     try:
         for genre in exclude_genres:
-            crud.upsert_preference(db, user_id, "exclude_genre", genre, query)
+            crud.upsert_preference(db, user_id, "exclude_genre", genre, session_id)
             logger.info(f"[MemoryUpdate] Saved exclude_genre={genre}")
 
         for actor in liked_actors:
-            crud.upsert_preference(db, user_id, "prefer_actor", actor, query)
+            crud.upsert_preference(db, user_id, "prefer_actor", actor, session_id)
             logger.info(f"[MemoryUpdate] Saved prefer_actor={actor}")
 
         for genre in liked_genres:
-            crud.upsert_preference(db, user_id, "prefer_genre", genre, query)
+            crud.upsert_preference(db, user_id, "prefer_genre", genre, session_id)
             logger.info(f"[MemoryUpdate] Saved prefer_genre={genre}")
 
     except Exception as e:

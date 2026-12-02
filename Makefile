@@ -1,7 +1,7 @@
 # CineRaga AI — Makefile
 .PHONY: help setup install init-db seed embed run-backend run-frontend \
         ingest-tmdb ingest-tmdb-quick build-docs seed-context \
-        docker-up docker-down docker-logs test clean
+        docker-up docker-down docker-logs test lint eval eval-aws kb-export guardrail clean
 
 help:
 	@echo "CineRaga AI — Available commands:"
@@ -28,15 +28,24 @@ help:
 	@echo "  docker-up      Start full stack with Docker Compose"
 	@echo "  docker-down    Stop Docker Compose stack"
 	@echo ""
+	@echo "  QUALITY:"
+	@echo "  test           Run unit tests (no AWS needed)"
+	@echo "  lint           Static checks (pyflakes)"
+	@echo "  eval           Retrieval + agent + guardrail eval, local configs"
+	@echo "  eval-aws       Compare Bedrock embeddings / Knowledge Base (needs AWS, costs money)"
+	@echo ""
+	@echo "  AWS:"
+	@echo "  kb-export      Upload search documents to S3 and sync the Bedrock Knowledge Base"
+	@echo "  guardrail      Create the Amazon Bedrock Guardrail"
+	@echo ""
 	@echo "  OTHER:"
-	@echo "  test           Run tests"
 	@echo "  clean          Remove pycache and .pyc files"
 
 setup:
 	@if [ ! -f .env ]; then cp .env.example .env; echo "✅ .env created. Edit it with your API keys."; else echo ".env already exists."; fi
 
 install:
-	pip install -r backend/requirements.txt
+	pip install -r backend/requirements-dev.txt
 	pip install streamlit==1.39.0 requests==2.32.3
 
 init-db:
@@ -93,6 +102,21 @@ docker-logs:
 
 test:
 	cd backend && python -m pytest tests/ -v
+
+lint:
+	cd backend && python -m pyflakes app scripts tests ../eval
+
+eval:
+	python eval/run_eval.py --configs vector,hybrid,hybrid_rerank --update-readme
+
+eval-aws:
+	python eval/run_eval.py --configs hybrid,titan_vector,titan_hybrid,cohere_hybrid,kb --stages retrieval
+
+kb-export:
+	cd backend && python scripts/export_kb_documents.py --start-ingestion --wait
+
+guardrail:
+	cd backend && python scripts/create_bedrock_guardrail.py
 
 clean:
 	find . -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true

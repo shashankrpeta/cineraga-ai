@@ -1,11 +1,11 @@
 """app/api/routes_memory.py — User memory/preferences endpoints."""
-from typing import List
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from app.db.database import get_db
 from app.db import crud
 from app.schemas.recommend import PreferenceRequest
+from app.services.guardrails import redact
 
 router = APIRouter()
 
@@ -16,7 +16,7 @@ def save_preference(req: PreferenceRequest, db: Session = Depends(get_db)):
         db,
         user_id=req.user_id,
         pref_type=req.preference_type,
-        pref_value=req.preference_value,
+        pref_value=redact(req.preference_value),
         session_id=req.session_id,
     )
     return {"status": "ok", "id": pref.id}

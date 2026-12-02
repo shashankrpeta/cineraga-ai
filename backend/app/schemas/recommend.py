@@ -58,6 +58,7 @@ class RecommendResponse(BaseModel):
     followup_question: Optional[str] = None
     session_id: str
     elapsed_ms: Optional[int] = None
+    guardrail_events: List[Dict[str, Any]] = []
 
 
 class MemorySearchResponse(BaseModel):
@@ -72,3 +73,11 @@ class HealthResponse(BaseModel):
     vector_db: str
     movie_count: int
     llm_enabled: bool
+    vector_count: int = 0
+    llm_provider: str = "none"
+    embedding_provider: str = "local"
+    vector_db_provider: str = "chroma"
+    retriever: str = "local"
+    search_mode: str = "vector"
+    reranker: str = "none"
+    guardrail_provider: str = "none"
